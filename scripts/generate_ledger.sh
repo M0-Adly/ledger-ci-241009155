@@ -48,12 +48,25 @@ for filepath in "${csv_files[@]}"; do
   done < "$filepath"
 done
 
-cat <<EOF
-# Payment Ledger Audit Report
--Maintainer ID: ${maintainer_id}
--Total Transactions: ${total_tx}
--Approved Volume: \$${approved_volume}
--Flagged or Declined: ${total_issues}
--High-Value Transactions (>${high_value_limit}): ${high_value_tx}
+printf "# Payment Ledger Audit Report\n"
+printf -- "-Maintainer ID: %s\n" "$maintainer_id"
+printf -- "-Total Transactions: %d\n" "$total_tx"
+printf -- "-Approved Volume: \$%d\n" "$approved_volume"
+printf -- "-Flagged or Declined: %d\n" "$total_issues"
+printf -- "-High-Value Transactions (>%d): %d\n\n" "$high_value_limit" "$high_value_tx"
+printf "## Breakdown by Category\n"
 
-## Breakdown by Category
+for category in "${!cat_tx[@]}"; do
+  tx_count="${cat_tx[$category]:-0}"
+  approved_amt="${cat_approved[$category]:-0}"
+  issue_count="${cat_issues[$category]:-0}"
+
+  if (( issue_count > 0 )); then
+    flag_label="[REVIEW]"
+  else
+    flag_label="[CLEAR]"
+  fi
+
+  printf -- "-%s: %d transactions (\$%d approved, %d issues) %s\n" \
+    "$category" "$tx_count" "$approved_amt" "$issue_count" "$flag_label"
+done | sort
